@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EduVault — Results</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6a9a;
+    --accent3: #6affda;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --correct: #4ade80;
+    --wrong: #f87171;
+    --math: #7c6aff;
+    --physics: #ff6a9a;
+    --chemistry: #6affda;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 560px;
+    padding: 40px 32px;
+    position: relative;
+    z-index: 1;
+    animation: fadeUp 0.5s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Score hero */
+  .score-hero {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .score-ring {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    margin: 0 auto 24px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .score-ring svg {
+    position: absolute;
+    top: 0; left: 0;
+    transform: rotate(-90deg);
+  }
+
+  .score-ring-inner {
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .score-pct {
+    font-size: 2.4rem;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    line-height: 1;
+  }
+
+  .score-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .result-title {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 8px;
+  }
+
+  .result-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* Grade badge */
+  .grade-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    border-radius: 100px;
+    border: 1px solid;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    margin-top: 14px;
+  }
+
+  /* Stats strip */
+  .stats-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .stat-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    margin-bottom: 4px;
+  }
+
+  .stat-txt {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  /* Breakdown */
+  .breakdown {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .breakdown-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breakdown-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .breakdown-item {
+    padding: 14px 20px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .breakdown-item:last-child { border-bottom: none; }
+
+  .q-indicator {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    font-weight: 500;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .q-indicator.correct-ind { background: rgba(74,222,128,0.15); color: var(--correct); border: 1px solid rgba(74,222,128,0.3); }
+  .q-indicator.wrong-ind { background: rgba(248,113,113,0.15); color: var(--wrong); border: 1px solid rgba(248,113,113,0.3); }
+
+  .bd-content { flex: 1; }
+
+  .bd-q {
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.35;
+    margin-bottom: 5px;
+    letter-spacing: -0.01em;
+  }
+
+  .bd-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+  }
+
+  .bd-status.correct-txt { color: var(--correct); }
+  .bd-status.wrong-txt { color: var(--wrong); }
+
+  /* Action buttons */
+  .actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.01em;
+    color: white;
+  }
+
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 16px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--text);
+    color: var(--text);
+    background: var(--surface);
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <div class="score-hero">
+    <div class="score-ring" id="scoreRing">
+      <svg width="140" height="140" viewBox="0 0 140 140">
+        <circle cx="70" cy="70" r="58" fill="none" stroke="#1a1a26" stroke-width="8"/>
+        <circle id="ringArc" cx="70" cy="70" r="58" fill="none" stroke="#7c6aff" stroke-width="8"
+          stroke-dasharray="364.4" stroke-dashoffset="364.4" stroke-linecap="round"
+          style="transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1)"/>
+      </svg>
+      <div class="score-ring-inner">
+        <div class="score-pct" id="scorePct">0%</div>
+        <div class="score-label">SCORE</div>
+      </div>
+    </div>
+
+    <div class="result-title" id="resultTitle">Well Done!</div>
+    <div class="result-sub" id="resultSub">Mathematics · 3 Questions</div>
+    <div class="grade-badge" id="gradeBadge">A</div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="stat-item">
+      <div class="stat-num" id="statCorrect" style="color: var(--correct)">0</div>
+      <div class="stat-txt">Correct</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="statWrong" style="color: var(--wrong)">0</div>
+      <div class="stat-txt">Wrong</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num" id="statTotal">3</div>
+      <div class="stat-txt">Total</div>
+    </div>
+  </div>
+
+  <div class="breakdown">
+    <div class="breakdown-header">
+      <div class="breakdown-title">Question Breakdown</div>
+    </div>
+    <div id="breakdownList"></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary" id="retakeBtn" onclick="retakeExam()">Retake Exam</button>
+    <button class="btn-secondary" onclick="window.location.href='dashboard.html'">← Back to Dashboard</button>
+  </div>
+</div>
+
+<script>
+  // Auth guard
+  const user = JSON.parse(localStorage.getItem('eduvault_user') || 'null');
+  if (!user) window.location.href = 'login.html';
+
+  // Load exam data
+  function loadExamById(id) {
+    const stored = localStorage.getItem('eduvault_exams');
+    const exams = stored ? JSON.parse(stored) : [];
+    return exams.find(e => e.id === id) || null;
+  }
+
+  const latest = JSON.parse(localStorage.getItem('eduvault_latest') || 'null');
+
+  if (!latest) {
+    window.location.href = 'dashboard.html';
+  } else {
+    const { examId, subject, score, total, pct, results, color } = latest;
+    const examData = loadExamById(examId || subject);
+    const questions = examData ? examData.questions : [];
+    const subjectName = latest.subjectName || (examData ? examData.title : subject);
+    const accentColor = color || (examData ? examData.color : '#7c6aff');
+    const keys = ['A','B','C','D'];
+
+    // Update ring color
+    document.getElementById('ringArc').style.stroke = accentColor;
+
+    // Score pct
+    document.getElementById('scorePct').textContent = pct + '%';
+
+    // Animate ring
+    const circumference = 364.4;
+    setTimeout(() => {
+      document.getElementById('ringArc').style.strokeDashoffset =
+        circumference - (pct / 100) * circumference;
+    }, 100);
+
+    // Animate pct count up
+    let counter = 0;
+    const interval = setInterval(() => {
+      counter = Math.min(counter + Math.ceil(pct / 30), pct);
+      document.getElementById('scorePct').textContent = counter + '%';
+      if (counter >= pct) clearInterval(interval);
+    }, 40);
+
+    // Grade and title
+    let grade, title;
+    if (pct === 100) { grade = 'A+'; title = 'Perfect Score! 🎉'; }
+    else if (pct >= 75) { grade = 'A'; title = 'Great Work!'; }
+    else if (pct >= 60) { grade = 'B'; title = 'Good Effort!'; }
+    else if (pct >= 40) { grade = 'C'; title = 'Keep Practicing'; }
+    else { grade = 'D'; title = 'Needs Improvement'; }
+
+    document.getElementById('resultTitle').textContent = title;
+    document.getElementById('resultSub').textContent = `${subjectName} · ${total} Questions`;
+
+    const badge = document.getElementById('gradeBadge');
+    badge.textContent = `GRADE: ${grade}`;
+    badge.style.color = accentColor;
+    badge.style.borderColor = accentColor;
+    badge.style.background = accentColor + '18';
+
+    // Stats
+    document.getElementById('statCorrect').textContent = score;
+    document.getElementById('statWrong').textContent = total - score;
+    document.getElementById('statTotal').textContent = total;
+
+    // Breakdown
+    const list = document.getElementById('breakdownList');
+    list.innerHTML = results.map((r, i) => {
+      const q = questions[i];
+      const qText = q ? q.q : `Question ${i + 1}`;
+      const correctLabel = q ? q.options[q.answer] : 'N/A';
+      const selectedLabel = q ? q.options[r.selected] : 'N/A';
+      return `
+        <div class="breakdown-item">
+          <div class="q-indicator ${r.correct ? 'correct-ind' : 'wrong-ind'}">${r.correct ? '✓' : '✗'}</div>
+          <div class="bd-content">
+            <div class="bd-q">${qText}</div>
+            <div class="bd-status ${r.correct ? 'correct-txt' : 'wrong-txt'}">
+              ${r.correct
+                ? `Correct — ${correctLabel}`
+                : `You chose: ${selectedLabel} · Correct: ${correctLabel}`}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Retake button
+    const retakeBtn = document.getElementById('retakeBtn');
+    retakeBtn.style.background = accentColor;
+    retakeBtn.style.color = accentColor === '#6affda' ? '#0a0a0f' : 'white';
+
+    window.retakeExam = () => {
+      window.location.href = `exam.html?examId=${examId || subject}`;
+    };
+  }
+</script>
+</body>
+</html>

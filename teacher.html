@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EduVault — Teacher Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --accent: #6affda;
+    --accent-dim: rgba(106,255,218,0.12);
+    --accent2: #7c6aff;
+    --accent3: #ff6a9a;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --danger: #f87171;
+    --danger-dim: rgba(248,113,113,0.1);
+    --success: #4ade80;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(106,255,218,0.02) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(106,255,218,0.02) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Sidebar */
+  .layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 20px;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: 240px;
+    z-index: 10;
+  }
+
+  .logo {
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+
+  .logo-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 32px;
+  }
+
+  .teacher-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(106,255,218,0.2);
+    border-radius: 10px;
+    margin-bottom: 28px;
+  }
+
+  .teacher-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+
+  .teacher-info { overflow: hidden; }
+
+  .teacher-name {
+    font-size: 0.82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .teacher-role {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+  }
+
+  .nav-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+    padding-left: 10px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    transition: all 0.15s;
+    margin-bottom: 4px;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: var(--accent-dim); color: var(--accent); border: 1px solid rgba(106,255,218,0.15); }
+
+  .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .logout-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    transition: all 0.15s;
+    background: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+  }
+
+  .logout-btn:hover { color: var(--danger); }
+
+  /* Main content */
+  .main {
+    margin-left: 240px;
+    padding: 40px 40px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Panel system */
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeUp 0.35s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Page headers */
+  .page-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 36px;
+  }
+
+  .page-title {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
+  }
+
+  .page-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 6px;
+    letter-spacing: 0.05em;
+  }
+
+  .add-btn {
+    padding: 12px 20px;
+    background: var(--accent);
+    color: #0a0a0f;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .add-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 36px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+  }
+
+  .stat-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .stat-val {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: var(--accent);
+  }
+
+  /* Exam list */
+  .exams-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    display: grid;
+    grid-template-columns: 1fr 120px 90px 120px 100px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .th {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .exam-row {
+    display: grid;
+    grid-template-columns: 1fr 120px 90px 120px 100px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    transition: background 0.15s;
+  }
+
+  .exam-row:last-child { border-bottom: none; }
+  .exam-row:hover { background: var(--surface2); }
+
+  .exam-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .exam-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .exam-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .exam-id {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .cell-mono {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 100px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.06em;
+  }
+
+  .status-badge.active { background: rgba(74,222,128,0.1); color: var(--success); border: 1px solid rgba(74,222,128,0.2); }
+  .status-badge.draft { background: rgba(107,107,138,0.1); color: var(--muted); border: 1px solid var(--border); }
+
+  .row-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .action-btn {
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+
+  .action-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .action-btn.del:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-dim); }
+
+  .empty-row {
+    padding: 48px 20px;
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+    overflow-y: auto;
+    animation: modalIn 0.3s ease;
+  }
+
+  .modal::-webkit-scrollbar { width: 4px; }
+  .modal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.96) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    padding: 24px 28px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    z-index: 1;
+  }
+
+  .modal-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+  }
+
+  .modal-close {
+    width: 30px; height: 30px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+
+  .modal-body { padding: 24px 28px 28px; }
+
+  /* Form fields */
+  .m-field { margin-bottom: 18px; }
+
+  .m-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 7px;
+    display: block;
+  }
+
+  .m-input, .m-select, .m-textarea {
+    width: 100%;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .m-textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+  .m-input::placeholder, .m-textarea::placeholder { color: var(--muted); }
+  .m-input:focus, .m-select:focus, .m-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(106,255,218,0.08);
+  }
+
+  .m-select option { background: #1a1a26; }
+
+  /* Question block */
+  .q-block {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+
+  .q-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .q-num-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .opt-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .opt-letter {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    width: 14px;
+    flex-shrink: 0;
+  }
+
+  .correct-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .correct-row .m-label { margin-bottom: 0; }
+
+  .m-select.small { padding: 8px 10px; font-size: 0.72rem; }
+
+  /* Divider */
+  .section-divider {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 20px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Modal footer */
+  .modal-footer {
+    display: flex;
+    gap: 10px;
+    padding: 0 28px 28px;
+  }
+
+  .modal-save {
+    flex: 1;
+    padding: 13px;
+    background: var(--accent);
+    color: #0a0a0f;
+    border: none;
+    border-radius: 9px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .modal-save:hover { opacity: 0.88; }
+
+  .modal-cancel {
+    padding: 13px 20px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .modal-cancel:hover { border-color: var(--text); color: var(--text); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    padding: 14px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--text);
+    letter-spacing: 0.03em;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 320px;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { border-color: rgba(74,222,128,0.3); }
+  .toast.error-t { border-color: rgba(248,113,113,0.3); }
+
+  /* Confirm modal */
+  .confirm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 110;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .confirm-overlay.open { display: flex; }
+
+  .confirm-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    max-width: 380px;
+    width: 90%;
+    animation: modalIn 0.25s ease;
+    text-align: center;
+  }
+
+  .confirm-icon { font-size: 2.5rem; margin-bottom: 14px; }
+
+  .confirm-title {
+    font-size: 1.1rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+
+  .confirm-desc {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.03em;
+    line-height: 1.6;
+    margin-bottom: 22px;
+  }
+
+  .confirm-btns { display: flex; gap: 10px; }
+
+  .confirm-del {
+    flex: 1;
+    padding: 12px;
+    background: var(--danger);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .confirm-del:hover { opacity: 0.85; }
+
+  .confirm-keep {
+    flex: 1;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .confirm-keep:hover { border-color: var(--text); color: var(--text); }
+
+  /* Color options for subject */
+  .color-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .color-opt {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .color-opt.selected,
+  .color-opt:hover { border-color: white; transform: scale(1.1); }
+
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; width: 100%; height: auto; flex-direction: row; flex-wrap: wrap; }
+    .main { margin-left: 0; padding: 24px 16px; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+    .table-header, .exam-row { grid-template-columns: 1fr auto auto; }
+    .th:nth-child(2), .th:nth-child(3), th:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo">EduVault</div>
+    <div class="logo-sub">// TEACHER PORTAL</div>
+
+    <div class="teacher-badge">
+      <div class="teacher-avatar">🖊️</div>
+      <div class="teacher-info">
+        <div class="teacher-name" id="teacherName">Teacher</div>
+        <div class="teacher-role">EDUCATOR</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Navigation</div>
+    <button class="nav-item active" onclick="showPanel('overview', this)">
+      <span class="nav-icon">📊</span> Overview
+    </button>
+    <button class="nav-item" onclick="showPanel('exams', this)">
+      <span class="nav-icon">📋</span> Manage Exams
+    </button>
+
+    <div class="sidebar-bottom">
+      <button class="logout-btn" onclick="logout()">
+        <span>⬅</span> Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- OVERVIEW PANEL -->
+    <div class="panel active" id="panel-overview">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Good day, <span id="greetName" style="color:var(--accent)">Teacher</span></div>
+          <div class="page-sub">// TEACHER OVERVIEW DASHBOARD</div>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Exams</div>
+          <div class="stat-val" id="ov-total">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active Exams</div>
+          <div class="stat-val" id="ov-active">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Questions</div>
+          <div class="stat-val" id="ov-qs">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Subjects</div>
+          <div class="stat-val" id="ov-subjects">0</div>
+        </div>
+      </div>
+
+      <div class="exams-table">
+        <div class="table-header">
+          <div class="th">Exam Name</div>
+          <div class="th">Subject</div>
+          <div class="th">Questions</div>
+          <div class="th">Status</div>
+          <div class="th">Actions</div>
+        </div>
+        <div id="overviewExamList"><div class="empty-row">No exams yet. Go to Manage Exams to add one.</div></div>
+      </div>
+    </div>
+
+    <!-- MANAGE EXAMS PANEL -->
+    <div class="panel" id="panel-exams">
+      <div class="page-header">
+        <div>
+          <div class="page-title">Manage Exams</div>
+          <div class="page-sub">// ADD, EDIT AND REMOVE EXAMS</div>
+        </div>
+        <button class="add-btn" onclick="openAddModal()">+ Add Exam</button>
+      </div>
+
+      <div class="exams-table">
+        <div class="table-header">
+          <div class="th">Exam Name</div>
+          <div class="th">Subject</div>
+          <div class="th">Questions</div>
+          <div class="th">Status</div>
+          <div class="th">Actions</div>
+        </div>
+        <div id="examTableBody"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ADD / EDIT MODAL -->
+<div class="modal-overlay" id="examModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Add New Exam</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="m-field">
+        <label class="m-label">Exam Title</label>
+        <input class="m-input" id="f-title" placeholder="e.g. Advanced Calculus" />
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+        <div class="m-field">
+          <label class="m-label">Subject / Category</label>
+          <input class="m-input" id="f-subject" placeholder="e.g. Mathematics" />
+        </div>
+        <div class="m-field">
+          <label class="m-label">Status</label>
+          <select class="m-select" id="f-status">
+            <option value="active">Active</option>
+            <option value="draft">Draft</option>
+          </select>
+        </div>
+      </div>
+      <div class="m-field">
+        <label class="m-label">Description</label>
+        <textarea class="m-textarea" id="f-desc" placeholder="Brief description of this exam..."></textarea>
+      </div>
+
+      <div class="m-field">
+        <label class="m-label">Accent Color</label>
+        <div class="color-row" id="colorRow">
+          <div class="color-opt selected" data-color="#7c6aff" style="background:#7c6aff"></div>
+          <div class="color-opt" data-color="#ff6a9a" style="background:#ff6a9a"></div>
+          <div class="color-opt" data-color="#6affda" style="background:#6affda"></div>
+          <div class="color-opt" data-color="#fbbf24" style="background:#fbbf24"></div>
+          <div class="color-opt" data-color="#f97316" style="background:#f97316"></div>
+          <div class="color-opt" data-color="#60a5fa" style="background:#60a5fa"></div>
+        </div>
+      </div>
+
+      <div class="section-divider">Questions</div>
+
+      <div id="questionsContainer"></div>
+
+      <button onclick="addQuestionBlock()" style="
+        width:100%; padding:11px; background:transparent;
+        border:1px dashed var(--border); border-radius:8px;
+        font-family:'DM Mono',monospace; font-size:0.72rem;
+        color:var(--muted); cursor:pointer; transition:all 0.15s;
+        letter-spacing:0.05em;" 
+        onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'"
+        onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">
+        + Add Another Question
+      </button>
+    </div>
+    <div class="modal-footer">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-save" onclick="saveExam()">Save Exam →</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">Delete Exam?</div>
+    <div class="confirm-desc" id="confirmDesc">This action cannot be undone.</div>
+    <div class="confirm-btns">
+      <button class="confirm-keep" onclick="closeConfirm()">Keep it</button>
+      <button class="confirm-del" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Auth guard ──────────────────────────────────────────────
+  const user = JSON.parse(localStorage.getItem('eduvault_user') || 'null');
+  if (!user || user.role !== 'teacher') window.location.href = 'login.html';
+  else {
+    document.getElementById('teacherName').textContent = user.name || 'Teacher';
+    document.getElementById('greetName').textContent = user.name || 'Teacher';
+  }
+
+  // ── Default exams ────────────────────────────────────────────
+  const DEFAULT_EXAMS = [
+    {
+      id: 'math',
+      title: 'Mathematics',
+      subject: 'Mathematics',
+      desc: 'Algebra, calculus & number theory fundamentals.',
+      color: '#7c6aff',
+      status: 'active',
+      questions: [
+        { q: 'What is the value of x if 3x + 7 = 22?', options: ['3','5','7','4'], answer: 1 },
+        { q: 'What is the derivative of f(x) = x³ + 2x?', options: ['3x² + 2','3x + 2','x² + 2','3x²'], answer: 0 },
+        { q: 'A circle has radius 7. What is its area? (π ≈ 22/7)', options: ['154','144','44','49π'], answer: 0 }
+      ]
+    },
+    {
+      id: 'physics',
+      title: 'Physics',
+      subject: 'Physics',
+      desc: 'Mechanics, thermodynamics & electromagnetism.',
+      color: '#ff6a9a',
+      status: 'active',
+      questions: [
+        { q: 'Velocity after 3 sec free fall from rest (g=10)?', options: ['30 m/s','3 m/s','10 m/s','45 m/s'], answer: 0 },
+        { q: "Which is Newton's Third Law?", options: ['F=ma','Every action has equal reaction','Objects at rest stay at rest','E=mc²'], answer: 1 },
+        { q: 'SI unit of electric resistance?', options: ['Ampere','Volt','Ohm','Watt'], answer: 2 }
+      ]
+    },
+    {
+      id: 'chemistry',
+      title: 'Chemistry',
+      subject: 'Chemistry',
+      desc: 'Atomic structure, bonding & reactions.',
+      color: '#6affda',
+      status: 'active',
+      questions: [
+        { q: 'Atomic number of Carbon?', options: ['6','8','12','4'], answer: 0 },
+        { q: 'Bond type with shared electron pairs?', options: ['Ionic','Covalent','Metallic','Hydrogen'], answer: 1 },
+        { q: 'pH of neutral solution at 25°C?', options: ['0','14','7','1'], answer: 2 }
+      ]
+    }
+  ];
+
+  function loadExams() {
+    const stored = localStorage.getItem('eduvault_exams');
+    if (!stored) {
+      localStorage.setItem('eduvault_exams', JSON.stringify(DEFAULT_EXAMS));
+      return DEFAULT_EXAMS;
+    }
+    return JSON.parse(stored);
+  }
+
+  function saveExams(exams) {
+    localStorage.setItem('eduvault_exams', JSON.stringify(exams));
+  }
+
+  // ── Panel nav ──────────────────────────────────────────────
+  function showPanel(id, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('panel-' + id).classList.add('active');
+    btn.classList.add('active');
+    if (id === 'exams') renderExamTable();
+    if (id === 'overview') renderOverview();
+  }
+
+  // ── Render helpers ─────────────────────────────────────────
+  function renderOverview() {
+    const exams = loadExams();
+    document.getElementById('ov-total').textContent = exams.length;
+    document.getElementById('ov-active').textContent = exams.filter(e => e.status === 'active').length;
+    document.getElementById('ov-qs').textContent = exams.reduce((a, e) => a + (e.questions || []).length, 0);
+    document.getElementById('ov-subjects').textContent = new Set(exams.map(e => e.subject)).size;
+    document.getElementById('overviewExamList').innerHTML = buildTableRows(exams, false);
+  }
+
+  function renderExamTable() {
+    const exams = loadExams();
+    const body = document.getElementById('examTableBody');
+    if (exams.length === 0) {
+      body.innerHTML = '<div class="empty-row">No exams yet. Click "+ Add Exam" to create one.</div>';
+      return;
+    }
+    body.innerHTML = buildTableRows(exams, true);
+  }
+
+  function buildTableRows(exams, withActions) {
+    if (exams.length === 0) return '<div class="empty-row">No exams yet.</div>';
+    return exams.map(e => `
+      <div class="exam-row">
+        <div class="exam-name-cell">
+          <div class="exam-dot" style="background:${e.color}"></div>
+          <div>
+            <div class="exam-name">${e.title}</div>
+            <div class="exam-id">#${e.id}</div>
+          </div>
+        </div>
+        <div class="cell-mono">${e.subject}</div>
+        <div class="cell-mono">${(e.questions || []).length} Qs</div>
+        <div>
+          <div class="status-badge ${e.status}">
+            ${e.status === 'active' ? '● ACTIVE' : '○ DRAFT'}
+          </div>
+        </div>
+        <div class="row-actions">
+          ${withActions ? `
+            <button class="action-btn" onclick="openEditModal('${e.id}')">Edit</button>
+            <button class="action-btn del" onclick="askDelete('${e.id}', '${e.title}')">Del</button>
+          ` : `<span class="cell-mono">${e.status}</span>`}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── Modal state ─────────────────────────────────────────────
+  let editingId = null;
+  let selectedColor = '#7c6aff';
+  let pendingDeleteId = null;
+
+  function openAddModal() {
+    editingId = null;
+    selectedColor = '#7c6aff';
+    document.getElementById('modalTitle').textContent = 'Add New Exam';
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-subject').value = '';
+    document.getElementById('f-desc').value = '';
+    document.getElementById('f-status').value = 'active';
+    resetColorPicker('#7c6aff');
+    document.getElementById('questionsContainer').innerHTML = '';
+    addQuestionBlock();
+    addQuestionBlock();
+    addQuestionBlock();
+    document.getElementById('examModal').classList.add('open');
+  }
+
+  function openEditModal(id) {
+    const exams = loadExams();
+    const exam = exams.find(e => e.id === id);
+    if (!exam) return;
+    editingId = id;
+    selectedColor = exam.color || '#7c6aff';
+    document.getElementById('modalTitle').textContent = 'Edit Exam';
+    document.getElementById('f-title').value = exam.title;
+    document.getElementById('f-subject').value = exam.subject;
+    document.getElementById('f-desc').value = exam.desc || '';
+    document.getElementById('f-status').value = exam.status;
+    resetColorPicker(exam.color);
+    document.getElementById('questionsContainer').innerHTML = '';
+    (exam.questions || []).forEach((q, i) => addQuestionBlock(q));
+    document.getElementById('examModal').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('examModal').classList.remove('open');
+  }
+
+  let qCount = 0;
+
+  function addQuestionBlock(data) {
+    qCount++;
+    const idx = qCount;
+    const opts = data ? data.options : ['', '', '', ''];
+    const ans = data ? data.answer : 0;
+    const qtext = data ? data.q : '';
+    const keys = ['A','B','C','D'];
+
+    const block = document.createElement('div');
+    block.className = 'q-block';
+    block.dataset.idx = idx;
+    block.innerHTML = `
+      <div class="q-block-header">
+        <span class="q-num-label">// QUESTION ${document.getElementById('questionsContainer').children.length + 1}</span>
+        <button onclick="this.closest('.q-block').remove(); renumberQBlocks();" style="
+          background:none;border:1px solid var(--border);border-radius:5px;
+          color:var(--muted);font-size:0.7rem;padding:3px 8px;cursor:pointer;
+          font-family:'DM Mono',monospace;letter-spacing:0.04em;" 
+          onmouseover="this.style.borderColor='var(--danger)';this.style.color='var(--danger)'"
+          onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">✕ Remove</button>
+      </div>
+      <div class="m-field" style="margin-bottom:10px">
+        <textarea class="m-textarea q-text" placeholder="Enter the question..." style="min-height:55px">${qtext}</textarea>
+      </div>
+      <div class="options-grid">
+        ${keys.map((k, i) => `
+          <div class="opt-field">
+            <span class="opt-letter">${k}</span>
+            <input class="m-input q-opt" data-opt="${i}" placeholder="Option ${k}" value="${opts[i] || ''}" style="padding:9px 12px"/>
+          </div>
+        `).join('')}
+      </div>
+      <div class="correct-row">
+        <label class="m-label">Correct Answer:</label>
+        <select class="m-select small q-ans">
+          ${keys.map((k, i) => `<option value="${i}" ${i === ans ? 'selected' : ''}>Option ${k}</option>`).join('')}
+        </select>
+      </div>
+    `;
+    document.getElementById('questionsContainer').appendChild(block);
+    return block;
+  }
+
+  function renumberQBlocks() {
+    document.querySelectorAll('.q-block').forEach((b, i) => {
+      const label = b.querySelector('.q-num-label');
+      if (label) label.textContent = `// QUESTION ${i + 1}`;
+    });
+  }
+
+  // Color picker
+  function resetColorPicker(color) {
+    document.querySelectorAll('.color-opt').forEach(el => {
+      el.classList.toggle('selected', el.dataset.color === color);
+    });
+    selectedColor = color;
+  }
+
+  document.getElementById('colorRow').addEventListener('click', e => {
+    const opt = e.target.closest('.color-opt');
+    if (!opt) return;
+    resetColorPicker(opt.dataset.color);
+  });
+
+  // ── Save exam ──────────────────────────────────────────────
+  function saveExam() {
+    const title = document.getElementById('f-title').value.trim();
+    const subject = document.getElementById('f-subject').value.trim();
+    const desc = document.getElementById('f-desc').value.trim();
+    const status = document.getElementById('f-status').value;
+
+    if (!title || !subject) { showToast('⚠ Title and subject are required.', 'error-t'); return; }
+
+    const qBlocks = document.querySelectorAll('.q-block');
+    if (qBlocks.length === 0) { showToast('⚠ Add at least one question.', 'error-t'); return; }
+
+    const questions = [];
+    let valid = true;
+    qBlocks.forEach((block, i) => {
+      const qtext = block.querySelector('.q-text').value.trim();
+      const opts = [...block.querySelectorAll('.q-opt')].map(el => el.value.trim());
+      const answer = parseInt(block.querySelector('.q-ans').value);
+      if (!qtext || opts.some(o => !o)) { valid = false; }
+      questions.push({ q: qtext, options: opts, answer });
+    });
+
+    if (!valid) { showToast('⚠ Fill in all question fields and options.', 'error-t'); return; }
+
+    const exams = loadExams();
+
+    if (editingId) {
+      const idx = exams.findIndex(e => e.id === editingId);
+      if (idx >= 0) {
+        exams[idx] = { ...exams[idx], title, subject, desc, status, color: selectedColor, questions };
+      }
+    } else {
+      const newId = title.toLowerCase().replace(/\s+/g, '-') + '-' + Date.now();
+      exams.push({ id: newId, title, subject, desc, status, color: selectedColor, questions });
+    }
+
+    saveExams(exams);
+    closeModal();
+    renderExamTable();
+    renderOverview();
+    showToast('✓ Exam saved successfully.', 'success');
+  }
+
+  // ── Delete exam ─────────────────────────────────────────────
+  function askDelete(id, name) {
+    pendingDeleteId = id;
+    document.getElementById('confirmDesc').textContent = `"${name}" will be permanently deleted.`;
+    document.getElementById('confirmOverlay').classList.add('open');
+  }
+
+  function closeConfirm() {
+    pendingDeleteId = null;
+    document.getElementById('confirmOverlay').classList.remove('open');
+  }
+
+  function confirmDelete() {
+    if (!pendingDeleteId) return;
+    const exams = loadExams().filter(e => e.id !== pendingDeleteId);
+    saveExams(exams);
+    closeConfirm();
+    renderExamTable();
+    renderOverview();
+    showToast('🗑 Exam deleted.', 'success');
+  }
+
+  // ── Toast ──────────────────────────────────────────────────
+  let toastTimeout;
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast ${type} show`;
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── Logout ─────────────────────────────────────────────────
+  function logout() {
+    localStorage.removeItem('eduvault_user');
+    window.location.href = 'login.html';
+  }
+
+  // ── Init ────────────────────────────────────────────────────
+  renderOverview();
+</script>
+</body>
+</html>

@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>EduVault — Exam</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6a9a;
+    --accent3: #6affda;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --correct: #4ade80;
+    --wrong: #f87171;
+    --math: #7c6aff;
+    --physics: #ff6a9a;
+    --chemistry: #6affda;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,255,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 32px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    padding: 28px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .back-btn {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s;
+  }
+
+  .back-btn:hover { color: var(--text); }
+
+  .subject-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 5px 12px;
+    border-radius: 100px;
+    border: 1px solid;
+  }
+
+  .subject-tag.math { color: var(--math); border-color: var(--math); background: rgba(124,106,255,0.08); }
+  .subject-tag.physics { color: var(--physics); border-color: var(--physics); background: rgba(255,106,154,0.08); }
+  .subject-tag.chemistry { color: var(--chemistry); border-color: var(--chemistry); background: rgba(106,255,218,0.08); }
+
+  /* Progress */
+  .progress-section {
+    margin-bottom: 36px;
+  }
+
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  .progress-frac {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.4s ease;
+    background: var(--accent);
+  }
+
+  .progress-fill.physics { background: var(--physics); }
+  .progress-fill.chemistry { background: var(--chemistry); }
+
+  /* Question dots */
+  .q-dots {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .q-dot {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .q-dot.current { border-color: var(--accent); color: var(--accent); }
+  .q-dot.done { background: var(--accent); border-color: var(--accent); color: white; }
+  .q-dot.current.physics { border-color: var(--physics); color: var(--physics); }
+  .q-dot.done.physics { background: var(--physics); border-color: var(--physics); }
+  .q-dot.current.chemistry { border-color: var(--chemistry); color: var(--chemistry); }
+  .q-dot.done.chemistry { background: var(--chemistry); border-color: var(--chemistry); }
+
+  /* Question card */
+  .question-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px;
+    margin-bottom: 24px;
+    animation: slideIn 0.35s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .q-number {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .q-text {
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.45;
+    margin-bottom: 32px;
+  }
+
+  /* Options */
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .option {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .option:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: rgba(124,106,255,0.06);
+  }
+
+  .option:hover:not(:disabled).physics-opt {
+    border-color: var(--physics);
+    background: rgba(255,106,154,0.06);
+  }
+
+  .option:hover:not(:disabled).chemistry-opt {
+    border-color: var(--chemistry);
+    background: rgba(106,255,218,0.06);
+  }
+
+  .option-key {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .option.correct {
+    border-color: var(--correct) !important;
+    background: rgba(74,222,128,0.08) !important;
+  }
+
+  .option.correct .option-key {
+    background: var(--correct);
+    color: #0a0a0f;
+  }
+
+  .option.wrong {
+    border-color: var(--wrong) !important;
+    background: rgba(248,113,113,0.08) !important;
+  }
+
+  .option.wrong .option-key {
+    background: var(--wrong);
+    color: #0a0a0f;
+  }
+
+  .option:disabled { cursor: default; }
+
+  /* Feedback */
+  .feedback {
+    display: none;
+    margin-top: 20px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback.correct-fb {
+    display: block;
+    background: rgba(74,222,128,0.08);
+    border: 1px solid rgba(74,222,128,0.3);
+    color: var(--correct);
+  }
+
+  .feedback.wrong-fb {
+    display: block;
+    background: rgba(248,113,113,0.08);
+    border: 1px solid rgba(248,113,113,0.3);
+    color: var(--wrong);
+  }
+
+  /* Next button */
+  .next-btn {
+    width: 100%;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    display: none;
+    transition: all 0.2s;
+    margin-top: 20px;
+    background: var(--accent);
+    color: white;
+  }
+
+  .next-btn.visible { display: block; animation: fadeUp 0.3s ease; }
+  .next-btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .next-btn.physics-btn { background: var(--physics); }
+  .next-btn.chemistry-btn { background: var(--chemistry); }
+
+  .finish-note {
+    text-align: center;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    margin-top: 16px;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <a class="back-btn" href="dashboard.html">← BACK TO DASHBOARD</a>
+    <div class="subject-tag" id="subjectTag">Math</div>
+  </header>
+
+  <div class="progress-section">
+    <div class="progress-meta">
+      <div class="progress-label">Progress</div>
+      <div class="progress-frac" id="progressFrac">Question 1 of 3</div>
+    </div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+    </div>
+    <div class="q-dots" id="qDots"></div>
+  </div>
+
+  <div class="question-card" id="questionCard">
+    <div class="q-number" id="qNumber">QUESTION 01</div>
+    <div class="q-text" id="qText"></div>
+    <div class="options" id="optionsContainer"></div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <button class="next-btn" id="nextBtn" onclick="nextQuestion()">Next Question →</button>
+  <div class="finish-note" id="finishNote"></div>
+</div>
+
+<script>
+  // Auth guard
+  const user = JSON.parse(localStorage.getItem('eduvault_user') || 'null');
+  if (!user) window.location.href = 'login.html';
+
+  // Load exam from localStorage
+  const DEFAULT_EXAMS = [
+    { id: 'math', title: 'Mathematics', subject: 'Mathematics', color: '#7c6aff', status: 'active', questions: [
+      { q: 'What is the value of x if 3x + 7 = 22?', options: ['3','5','7','4'], answer: 1, explanation: '✓ 3x = 15, so x = 5.' },
+      { q: 'What is the derivative of f(x) = x³ + 2x?', options: ['3x² + 2','3x + 2','x² + 2','3x²'], answer: 0, explanation: '✓ d/dx(x³)=3x², d/dx(2x)=2.' },
+      { q: 'A circle has radius 7. Area? (π ≈ 22/7)', options: ['154','144','44','49π'], answer: 0, explanation: '✓ πr² = (22/7)×49 = 154.' }
+    ]},
+    { id: 'physics', title: 'Physics', subject: 'Physics', color: '#ff6a9a', status: 'active', questions: [
+      { q: 'Velocity after 3 sec free fall (g=10)?', options: ['30 m/s','3 m/s','10 m/s','45 m/s'], answer: 0, explanation: '✓ v = 10×3 = 30 m/s.' },
+      { q: "Which is Newton's Third Law?", options: ['F=ma','Every action has equal reaction','Objects at rest stay at rest','E=mc²'], answer: 1, explanation: '✓ Action-reaction pairs.' },
+      { q: 'SI unit of electric resistance?', options: ['Ampere','Volt','Ohm','Watt'], answer: 2, explanation: '✓ Ohms (Ω).' }
+    ]},
+    { id: 'chemistry', title: 'Chemistry', subject: 'Chemistry', color: '#6affda', status: 'active', questions: [
+      { q: 'Atomic number of Carbon?', options: ['6','8','12','4'], answer: 0, explanation: '✓ Carbon has 6 protons.' },
+      { q: 'Bond type with shared electron pairs?', options: ['Ionic','Covalent','Metallic','Hydrogen'], answer: 1, explanation: '✓ Covalent bonds.' },
+      { q: 'pH of neutral solution at 25°C?', options: ['0','14','7','1'], answer: 2, explanation: '✓ pH = 7.' }
+    ]}
+  ];
+
+  function loadExams() {
+    const stored = localStorage.getItem('eduvault_exams');
+    if (!stored) { localStorage.setItem('eduvault_exams', JSON.stringify(DEFAULT_EXAMS)); return DEFAULT_EXAMS; }
+    return JSON.parse(stored);
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const examId = params.get('examId') || params.get('subject') || 'math';
+  const allExams = loadExams();
+  const examData = allExams.find(e => e.id === examId) || allExams[0];
+
+  if (!examData) { window.location.href = 'dashboard.html'; }
+
+  const questions = (examData.questions || []).map(q => ({
+    ...q,
+    explanation: q.explanation || (q.answer !== undefined ? `✓ Correct answer: ${q.options[q.answer]}` : '')
+  }));
+
+  const meta = {
+    name: examData.title,
+    label: examData.subject || examData.title,
+    color: examData.color || '#7c6aff'
+  };
+
+  let currentQ = 0;
+  let score = 0;
+  let answered = false;
+  let results = [];
+
+  // Setup subject theme using inline color
+  const tagEl = document.getElementById('subjectTag');
+  tagEl.textContent = meta.label;
+  tagEl.style.color = meta.color;
+  tagEl.style.borderColor = meta.color;
+  tagEl.style.background = meta.color + '18';
+  tagEl.className = 'subject-tag';
+
+  const fillEl = document.getElementById('progressFill');
+  fillEl.style.background = meta.color;
+  fillEl.className = 'progress-fill';
+
+  function buildDots() {
+    const container = document.getElementById('qDots');
+    container.innerHTML = '';
+    for (let i = 0; i < questions.length; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'q-dot';
+      dot.id = `dot-${i}`;
+      dot.textContent = i + 1;
+      container.appendChild(dot);
+    }
+  }
+
+  function updateDots() {
+    for (let i = 0; i < questions.length; i++) {
+      const dot = document.getElementById(`dot-${i}`);
+      dot.className = 'q-dot';
+      dot.style.borderColor = '';
+      dot.style.color = '';
+      dot.style.background = '';
+      if (i < currentQ) {
+        dot.style.background = meta.color;
+        dot.style.borderColor = meta.color;
+        dot.style.color = '#0a0a0f';
+      } else if (i === currentQ) {
+        dot.style.borderColor = meta.color;
+        dot.style.color = meta.color;
+      }
+    }
+  }
+
+  function renderQuestion() {
+    answered = false;
+    const q = questions[currentQ];
+
+    document.getElementById('qNumber').textContent = `QUESTION ${String(currentQ + 1).padStart(2,'0')}`;
+    document.getElementById('qText').textContent = q.q;
+    document.getElementById('progressFrac').textContent = `Question ${currentQ + 1} of ${questions.length}`;
+    document.getElementById('progressFill').style.width = `${(currentQ / questions.length) * 100}%`;
+    document.getElementById('feedback').className = 'feedback';
+    document.getElementById('feedback').textContent = '';
+
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.style.background = meta.color;
+    nextBtn.style.color = meta.color === '#6affda' ? '#0a0a0f' : 'white';
+    nextBtn.classList.remove('visible');
+    document.getElementById('finishNote').textContent = '';
+
+    const container = document.getElementById('optionsContainer');
+    container.innerHTML = '';
+    const keys = ['A', 'B', 'C', 'D'];
+
+    q.options.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option';
+      btn.innerHTML = `<span class="option-key">${keys[i]}</span>${opt}`;
+      btn.onmouseover = () => { if (!answered) { btn.style.borderColor = meta.color; btn.style.background = meta.color + '12'; } };
+      btn.onmouseout = () => { if (!answered) { btn.style.borderColor = ''; btn.style.background = ''; } };
+      btn.onclick = () => selectAnswer(i, btn);
+      container.appendChild(btn);
+    });
+
+    // Animate question card
+    const card = document.getElementById('questionCard');
+    card.style.animation = 'none';
+    void card.offsetWidth;
+    card.style.animation = 'slideIn 0.35s ease';
+
+    updateDots();
+  }
+
+  function selectAnswer(idx, btnEl) {
+    if (answered) return;
+    answered = true;
+
+    const q = questions[currentQ];
+    const options = document.querySelectorAll('.option');
+    options.forEach(btn => btn.disabled = true);
+
+    const feedback = document.getElementById('feedback');
+    const isCorrect = idx === q.answer;
+
+    options.forEach((btn, i) => {
+      if (i === q.answer) btn.classList.add('correct');
+      else if (i === idx && !isCorrect) btn.classList.add('wrong');
+    });
+
+    if (isCorrect) {
+      score++;
+      feedback.className = 'feedback correct-fb';
+      feedback.textContent = q.explanation;
+    } else {
+      feedback.className = 'feedback wrong-fb';
+      feedback.textContent = `✗ Incorrect. The correct answer is: ${q.options[q.answer]}`;
+    }
+
+    results.push({ q: currentQ, selected: idx, correct: isCorrect });
+
+    const nextBtn = document.getElementById('nextBtn');
+    nextBtn.classList.add('visible');
+
+    if (currentQ === questions.length - 1) {
+      nextBtn.textContent = 'View Results →';
+      document.getElementById('finishNote').textContent = `// ${score}/${questions.length} correct so far`;
+    } else {
+      nextBtn.textContent = 'Next Question →';
+    }
+  }
+
+  function nextQuestion() {
+    if (currentQ === questions.length - 1) {
+      finishExam();
+    } else {
+      currentQ++;
+      renderQuestion();
+    }
+  }
+
+  function finishExam() {
+    const pct = Math.round((score / questions.length) * 100);
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+      ' · ' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+    const record = {
+      examId,
+      subject: examData.id,
+      subjectName: examData.title,
+      score,
+      total: questions.length,
+      pct,
+      color: meta.color,
+      date: dateStr,
+      results
+    };
+
+    const history = JSON.parse(localStorage.getItem('eduvault_history') || '[]');
+    history.push(record);
+    localStorage.setItem('eduvault_history', JSON.stringify(history));
+    localStorage.setItem('eduvault_latest', JSON.stringify(record));
+
+    window.location.href = 'results.html';
+  }
+
+  buildDots();
+  renderQuestion();
+</script>
+</body>
+</html>
